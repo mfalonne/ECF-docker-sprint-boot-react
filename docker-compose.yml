@@ -1,0 +1,70 @@
+
+
+services:
+  # --- BACKEND SPRING BOOT ---
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: backend
+    ports:
+      - "8085:8080"
+    restart: on-failure 
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/employee_management
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_DATA_MONGODB_URI: mongodb://mongodb:27017/employee_management
+    depends_on:
+      - mysql
+      - mongodb
+    networks:
+      - appnet
+
+  # --- MYSQL DATABASE ---
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: employee_management
+    volumes:
+      - mysql-data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - appnet
+
+  # --- MONGODB DATABASE ---
+  mongodb:
+    image: mongo:6.0
+    container_name: mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - appnet
+
+  # --- FRONTEND REACT ---
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "3000:80" # le build React sera servi via nginx
+    environment:
+      - VITE_API_BASE=http://backend:8080
+    depends_on:
+      - backend
+    networks:
+      - appnet
+
+volumes:
+  mysql-data:
+  mongo-data:
+
+networks:
+  appnet:
+    driver: bridge
